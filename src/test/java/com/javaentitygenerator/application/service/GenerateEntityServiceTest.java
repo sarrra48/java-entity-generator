@@ -4,6 +4,7 @@ import com.javaentitygenerator.application.port.out.EntityGeneratedEventPublishe
 import com.javaentitygenerator.domain.event.EntityGeneratedEvent;
 import com.javaentitygenerator.domain.model.*;
 import com.javaentitygenerator.domain.service.EntityGenerator;
+import org.mockito.ArgumentCaptor;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,15 @@ class GenerateEntityServiceTest {
         assertTrue(result.contains("public class Student"));
         assertTrue(result.contains("private String name;"));
 
-        verify(publisher, times(1))
-                .publish(any(EntityGeneratedEvent.class));
+        ArgumentCaptor<EntityGeneratedEvent> captor =
+                ArgumentCaptor.forClass(EntityGeneratedEvent.class);
+
+        verify(publisher, times(1)).publish(captor.capture());
+
+        EntityGeneratedEvent event = captor.getValue();
+
+        assertEquals("Student", event.aggregateName());
+        assertEquals(result, event.generatedCode());
+        assertNotNull(event.occurredAt());
     }
 }
