@@ -96,4 +96,83 @@ class EntityGeneratorTest {
 
         assertEquals(1, occurrences);
     }
+
+    @Test
+    void shouldNotGenerateImportsForJavaLangTypes() {
+        AggregateRootDefinition aggregate = new AggregateRootDefinition(
+                "Student",
+                FieldType.LONG,
+                List.of(
+                        new FieldDefinition("name", FieldType.STRING),
+                        new FieldDefinition("age", FieldType.INTEGER)
+                )
+        );
+
+        String result = generator.generate(aggregate);
+
+        assertFalse(result.contains("import java.lang."));
+    }
+
+    @Test
+    void shouldGenerateGetters() {
+        AggregateRootDefinition aggregate = new AggregateRootDefinition(
+                "Student",
+                FieldType.LONG,
+                List.of(new FieldDefinition("name", FieldType.STRING))
+        );
+
+        String result = generator.generate(aggregate);
+
+        assertTrue(result.contains("public Long getId()"));
+        assertTrue(result.contains("return id;"));
+
+        assertTrue(result.contains("public String getName()"));
+        assertTrue(result.contains("return name;"));
+    }
+
+    @Test
+    void shouldGenerateSetters() {
+        AggregateRootDefinition aggregate = new AggregateRootDefinition(
+                "Student",
+                FieldType.LONG,
+                List.of(new FieldDefinition("name", FieldType.STRING))
+        );
+
+        String result = generator.generate(aggregate);
+
+        assertTrue(result.contains("public void setId(Long id)"));
+        assertTrue(result.contains("this.id = id;"));
+
+        assertTrue(result.contains("public void setName(String name)"));
+        assertTrue(result.contains("this.name = name;"));
+    }
+
+    @Test
+    void shouldGenerateConstructor() {
+        AggregateRootDefinition aggregate = new AggregateRootDefinition(
+                "Student",
+                FieldType.LONG,
+                List.of(new FieldDefinition("name", FieldType.STRING))
+        );
+
+        String result = generator.generate(aggregate);
+
+        assertTrue(result.contains("public Student(Long id, String name)"));
+        assertTrue(result.contains("this.id = id;"));
+        assertTrue(result.contains("this.name = name;"));
+    }
+
+    @Test
+    void shouldGenerateConstructorWithoutAdditionalFields() {
+        AggregateRootDefinition aggregate = new AggregateRootDefinition(
+                "Category",
+                FieldType.LONG,
+                List.of()
+        );
+
+        String result = generator.generate(aggregate);
+
+        assertTrue(result.contains("public Category(Long id)"));
+        assertTrue(result.contains("this.id = id;"));
+    }
 }

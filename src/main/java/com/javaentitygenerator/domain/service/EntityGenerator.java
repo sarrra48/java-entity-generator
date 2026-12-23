@@ -37,10 +37,14 @@ public class EntityGenerator {
                 .append(aggregate.getName())
                 .append(" {\n\n");
 
+        // Generate ID
+        String idType = aggregate.getIdType().getJavaType();
+
         code.append("    private ")
-                .append(aggregate.getIdType().getJavaType())
+                .append(idType)
                 .append(" id;\n");
 
+        // Generate fields
         for (FieldDefinition field : aggregate.getFields()) {
             code.append("    private ")
                     .append(field.type().getJavaType())
@@ -49,9 +53,94 @@ public class EntityGenerator {
                     .append(";\n");
         }
 
+        // Generate constructor (only once)
+        appendConstructor(code, aggregate);
+
+        // Generate ID getter and setter
+        appendGetterAndSetter(code, idType, "id");
+
+        // Generate field getters and setters
+        for (FieldDefinition field : aggregate.getFields()) {
+            appendGetterAndSetter(
+                    code,
+                    field.type().getJavaType(),
+                    field.name()
+            );
+        }
+
         code.append("}");
 
         return code.toString();
+    }
+
+    //constructor
+    private void appendConstructor(
+            StringBuilder code,
+            AggregateRootDefinition aggregate) {
+
+        code.append("\n    public ")
+                .append(aggregate.getName())
+                .append("(");
+
+        code.append(aggregate.getIdType().getJavaType())
+                .append(" id");
+
+        for (FieldDefinition field : aggregate.getFields()) {
+            code.append(", ")
+                    .append(field.type().getJavaType())
+                    .append(" ")
+                    .append(field.name());
+        }
+
+        code.append(") {\n");
+
+        code.append("        this.id = id;\n");
+
+        for (FieldDefinition field : aggregate.getFields()) {
+            code.append("        this.")
+                    .append(field.name())
+                    .append(" = ")
+                    .append(field.name())
+                    .append(";\n");
+        }
+
+        code.append("    }\n");
+    }
+
+    //getters and setters
+    private void appendGetterAndSetter(
+            StringBuilder code,
+            String type,
+            String fieldName) {
+
+        String capitalizedName = Character.toUpperCase(fieldName.charAt(0))
+                + fieldName.substring(1);
+
+        // Getter
+        code.append("\n    public ")
+                .append(type)
+                .append(" get")
+                .append(capitalizedName)
+                .append("() {\n")
+                .append("        return ")
+                .append(fieldName)
+                .append(";\n")
+                .append("    }\n");
+
+        // Setter
+        code.append("\n    public void set")
+                .append(capitalizedName)
+                .append("(")
+                .append(type)
+                .append(" ")
+                .append(fieldName)
+                .append(") {\n")
+                .append("        this.")
+                .append(fieldName)
+                .append(" = ")
+                .append(fieldName)
+                .append(";\n")
+                .append("    }\n");
     }
 
     private void addImport(Set<String> imports, FieldType type) {
