@@ -56,4 +56,20 @@ class AggregateRootDefinitionTest {
                 )
         );
     }
+
+    @Test
+    void shouldRejectFieldsWithSameNameIgnoringCase() {
+        AggregateRootDefinition aggregate = new AggregateRootDefinition(
+                "Student",
+                FieldType.LONG,
+                List.of(new FieldDefinition("name", FieldType.STRING))
+        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> aggregate.addField(
+                        new FieldDefinition("Name", FieldType.STRING)
+                )
+        );
+    }
 }

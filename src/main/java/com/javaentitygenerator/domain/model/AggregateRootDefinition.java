@@ -45,7 +45,7 @@ public class AggregateRootDefinition {
 
         boolean alreadyExists = fields.stream()
                 .anyMatch(existing ->
-                        existing.name().equals(field.name()));
+                        existing.name().equalsIgnoreCase(field.name()));
 
         if (alreadyExists) {
             throw new IllegalArgumentException(
@@ -62,9 +62,7 @@ public class AggregateRootDefinition {
         fields.add(field);
     }
 
-    public String getName() {
-        return name;
-    }
+    public String getName() {return name;}
 
     public FieldType getIdType() {
         return idType;

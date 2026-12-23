@@ -46,22 +46,44 @@ The architecture is divided into three main layers:
 - **Infrastructure Layer:** Contains the technical implementations of the ports, including REST controllers, gRPC services, and Kafka producers or consumers.
 
 
-RMQ:
+## Event Publishing
 
-So where is Kafka?
-Later, **colleague** 3 will implement an adapter, something like:
+The application uses an output port called `EntityGeneratedEventPublisher` to publish an event whenever a Java entity is generated.
 
-KafkaEntityGeneratedEventPublisher.java
-@Component
-public class KafkaEntityGeneratedEventPublisher
-        implements EntityGeneratedEventPublisher {
+This abstraction allows the application layer to remain independent of the messaging technology.
 
-    // Kafka implementation goes here
+Currently, a temporary logging adapter (`LoggingEntityGeneratedEventPublisher`) implements this port.
 
-}
+In the next integration phase, this adapter will be replaced or complemented by a Kafka-based implementation developed by Colleague 3.
 
-This class will implement the interface and use Kafka to publish the event.
+The application service will not need to change because it depends on the output port rather than a specific messaging technology.
 
-The application service won't need to change.
+## Current Implementation Status
 
-This separation allows communication technologies to be added or replaced without modifying the core business logic.
+The following components have been implemented:
+
+- Domain models and validation.
+- Supported Java field types.
+- Java source code generation.
+- Constructors, getters and setters generation.
+- Required Java import generation.
+- Application input and output ports.
+- Entity generation application service.
+- Domain event for entity generation.
+- Spring application configuration.
+- Temporary logging event publisher.
+- Unit tests for domain and application components.
+
+## Future Integration
+
+
+
+The project will be extended with three communication components:
+
+REST API — Colleague 2: Provides HTTP endpoints that allow the frontend to send entity definitions and receive the generated Java code.
+
+Frontend connection — Colleague 2: Connects supposed ready the web interface to the backend, allowing users to define entities, submit their specifications, and view or copy the generated Java code.
+
+gRPC — Colleague 3: Provides a way for other applications or services to communicate with our application through remote procedure calls (RPC).
+
+Kafka — Colleague 3: Handles asynchronous event communication. When an entity is generated, an event can be published to Kafka so other services can process it without interrupting the generation process.
