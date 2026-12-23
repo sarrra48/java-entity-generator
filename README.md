@@ -6,11 +6,11 @@ Java Entity Generator is a tool designed to automatically generate Java class so
 
 ## Team Work Distribution
 
-| Member | Responsibilities | Workload |
+| Member | Responsibilities | 
 |---|---|---|
-| Collègue 1 | DDD Architecture + Domain + Entity Generator + Application Layer | |
-| Collègue 2 | REST API + Frontend Integration | |
-| Collègue 3 | gRPC + Kafka Integration | |
+| Collègue 1 | DDD Architecture + Domain + Entity Generator + Application Layer |
+| Collègue 2 | REST API + Frontend Integration |
+| Collègue 3 | gRPC + Kafka Integration |
 
 ## GitHub Organization
 
