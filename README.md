@@ -45,4 +45,23 @@ The architecture is divided into three main layers:
 
 - **Infrastructure Layer:** Contains the technical implementations of the ports, including REST controllers, gRPC services, and Kafka producers or consumers.
 
+
+RMQ:
+
+So where is Kafka?
+Later, **colleague** 3 will implement an adapter, something like:
+
+KafkaEntityGeneratedEventPublisher.java
+@Component
+public class KafkaEntityGeneratedEventPublisher
+        implements EntityGeneratedEventPublisher {
+
+    // Kafka implementation goes here
+
+}
+
+This class will implement the interface and use Kafka to publish the event.
+
+The application service won't need to change.
+
 This separation allows communication technologies to be added or replaced without modifying the core business logic.
