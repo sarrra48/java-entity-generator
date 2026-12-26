@@ -1,0 +1,92 @@
+{
+  "info": {
+    "name": "Entity Generator",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8080/api/health",
+        "header": []
+      }
+    },
+    {
+      "name": "Types disponibles",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8080/api/entities/field-types",
+        "header": []
+      }
+    },
+    {
+      "name": "Générer Commande",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/entities/generate",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"aggregateName\": \"Commande\", \"idType\": \"UUID\", \"fields\": [{\"name\": \"reference\", \"type\": \"String\"}, {\"name\": \"montant\", \"type\": \"BigDecimal\"}]}"
+        }
+      }
+    },
+    {
+      "name": "Erreur - type inconnu",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/entities/generate",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"aggregateName\": \"Commande\", \"idType\": \"Money\", \"fields\": []}"
+        }
+      }
+    },
+    {
+      "name": "Erreur - attribut en double",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/entities/generate",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"aggregateName\": \"Commande\", \"idType\": \"UUID\", \"fields\": [{\"name\": \"ref\", \"type\": \"String\"}, {\"name\": \"Ref\", \"type\": \"Long\"}]}"
+        }
+      }
+    },
+    {
+      "name": "Erreur - JSON invalide",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/entities/generate",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{"
+        }
+      }
+    }
+  ]
+}
