@@ -28,6 +28,7 @@ public class GenerateEntityService implements GenerateEntityUseCase {
 
         EntityGeneratedEvent event = new EntityGeneratedEvent(
                 aggregate.getName(),
+                aggregate.getIdType(),
                 generatedCode,
                 Instant.now()
         );
