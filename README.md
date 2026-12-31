@@ -1,89 +1,216 @@
 # Java Entity Generator
 
-## Project Overview
+Génère le code source d'une Entity Java à partir de son nom, du type de son identifiant et de ses attributs.
 
-Java Entity Generator is a tool designed to automatically generate Java class source code from user-defined entity specifications.
-
-## Team Work Distribution
-
-| Member | Responsibilities | 
-|---|---|
-| Collègue 1 | DDD Architecture + Domain + Entity Generator + Application Layer |
-| Collègue 2 | REST API + Frontend Integration |
-| Collègue 3 | gRPC + Kafka Integration |
-
-## GitHub Organization
-
-A single repository with three feature branches:
+## Architecture
 
 ```text
-main
- ├── feature/domain-core
- ├── feature/rest-api
- └── feature/grpc-kafka
+ Frontend ──REST POST──► generator-service ◄──gRPC── grpc-client
+    │                     :8080 REST
+    │                     :9090 gRPC
+    │                          │ Kafka : entity-generated
+    │                          ▼
+    └──────REST GET──────► history-service :8081 ──► PostgreSQL
+                                   │ échecs
+                                   ▼
+                          entity-generated.DLT
 ```
 
-## Main DDD Concepts
+| Communication | Usage | Nature |
+|---|---|---|
+| REST | frontend vers les deux services | synchrone |
+| gRPC | grpc-client vers generator-service | synchrone |
+| Kafka | generator-service vers history-service | asynchrone |
 
-1. **Aggregate Root Definition:** Represents the entity specification being generated. It contains the entity name, identifier type, and its attributes.
+```text
+proto/              contrat gRPC, partagé par le serveur et le client
+contracts/          schéma JSON de l'événement Kafka
+generator-service/  génération, REST, serveur gRPC, producer Kafka
+history-service/    consumer Kafka, PostgreSQL, REST
+grpc-client/        application Java autonome (sans contexte Spring)
+frontend/           interface web statique
+scripts/            vérification de bout en bout
+```
 
-2. **Field Definition:** Represents an individual attribute, including its name and Java type.
+Les deux services n'ont aucune dépendance de code entre eux. Chaque module a son propre `pom.xml`.
 
-3. **Field Type:** Defines the supported Java data types.
+Chaque service suit l'architecture hexagonale :
 
-4. **Entity Generator:** Implements the domain logic responsible for transforming an entity definition into Java source code.
+- `domain` : règles métier (`EntityDefinition`, `FieldDefinition`, `FieldType`, `EntityGenerator` ; `GenerationRecord`).
+- `application` : ports d'entrée et de sortie, cas d'utilisation.
+- `infrastructure/adapter/in` : REST et gRPC (generator), Kafka et REST (history).
+- `infrastructure/adapter/out` : outbox et Kafka (generator), JDBC (history).
 
-## Hexagonal Architecture (Ports and Adapters)
+REST et gRPC appellent le même `GenerateEntityUseCase` : un événement est donc publié une fois par génération réussie, quelle que soit l'entrée.
 
-Hexagonal Architecture separates the application's business logic from external technologies. It organizes the application around ports (interfaces) and adapters (implementations).
+## Démarrage
 
-The architecture is divided into three main layers:
+Prérequis : Java 21 et Docker. Le Maven Wrapper télécharge Maven.
 
-- **Domain Layer:** Contains the core business concepts, validation rules, and code-generation logic.
+```bash
+docker compose up -d --build        # Kafka, PostgreSQL, les deux services
+```
 
-- **Application Layer:** Coordinates the execution of business use cases. It defines the application's input and output ports and connects the domain logic to external systems through abstractions.
+Ou composant par composant :
 
-- **Infrastructure Layer:** Contains the technical implementations of the ports, including REST controllers, gRPC services, and Kafka producers or consumers.
+```bash
+docker compose up -d --wait kafka history-db
+./mvnw -f generator-service/pom.xml spring-boot:run
+./mvnw -f history-service/pom.xml spring-boot:run      # autre terminal
+```
 
+Sous Windows, remplacer `./mvnw` par `mvnw.cmd`. Le générateur démarre aussi seul, sans Kafka, avec
+`-Dspring-boot.run.arguments=--app.kafka.enabled=false` (les générations ne sont alors pas historisées).
 
-## Event Publishing
+Frontend :
 
-The application uses an output port called `EntityGeneratedEventPublisher` to publish an event whenever a Java entity is generated.
+```bash
+cd frontend
+python -m http.server 5500          # puis http://localhost:5500
+```
 
-This abstraction allows the application layer to remain independent of the messaging technology.
+## API REST
 
-Currently, a temporary logging adapter (`LoggingEntityGeneratedEventPublisher`) implements this port.
+| Service | Méthode et chemin | Réponse |
+|---|---|---|
+| generator (8080) | `POST /api/entities/generate` | code généré, ou 400 |
+| generator | `GET /api/entities/field-types` | types pris en charge |
+| generator | `GET /api/health` | `{"status":"UP"}` |
+| history (8081) | `GET /api/history?limit=100` | générations, les plus récentes d'abord (500 maximum) |
+| history | `GET /api/history/{eventId}` | détail ; 404 si inconnu, 400 si l'id n'est pas un UUID |
+| history | `GET /api/health` | `{"status":"UP"}` (le processus répond ; la base n'est pas testée) |
 
-In the next integration phase, this adapter will be replaced or complemented by a Kafka-based implementation developed by Colleague 3.
+```bash
+curl -X POST http://localhost:8080/api/entities/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"entityName":"Commande","idType":"UUID","fields":[{"name":"montant","type":"BigDecimal"}]}'
 
-The application service will not need to change because it depends on the output port rather than a specific messaging technology.
+curl http://localhost:8081/api/history
+```
 
-## Current Implementation Status
+```json
+[{"eventId":"…","entityName":"Commande","idType":"UUID","generatedAt":"2026-12-30T10:00:00Z","status":"SUCCESS"}]
+```
 
-The following components have been implemented:
+La collection `postman/` contient ces requêtes.
 
-- Domain models and validation.
-- Supported Java field types.
-- Java source code generation.
-- Constructors, getters and setters generation.
-- Required Java import generation.
-- Application input and output ports.
-- Entity generation application service.
-- Domain event for entity generation.
-- Spring application configuration.
-- Temporary logging event publisher.
-- Unit tests for domain and application components.
+## gRPC
 
-## Future Integration
+Contrat : `proto/entity_generator.proto`, service `generator.EntityGeneratorService`, méthode `GenerateEntity`.
 
+| Message | Champs |
+|---|---|
+| `GenerateEntityRequest` | `entity_name`, `id_type`, `fields[] {name, type}` |
+| `GenerateEntityResponse` | `entity_name`, `generated_code`, `status` |
 
+Erreurs : `INVALID_ARGUMENT` (définition refusée), `INTERNAL` (échec de génération).
+`aggregate_name` a été renommé sans changer le numéro du champ : le format binaire reste compatible,
+mais le code des anciens clients et leurs requêtes JSON doivent être mis à jour.
 
-The project will be extended with three communication components:
+### Client
 
-REST API — Colleague 2: Provides HTTP endpoints that allow the frontend to send entity definitions and receive the generated Java code.
+```bash
+./mvnw -f grpc-client/pom.xml package
+export GRPC_SERVER_HOST=localhost GRPC_SERVER_PORT=9090   # obligatoires
+export GRPC_TIMEOUT_SECONDS=5                             # facultatif
+java -jar grpc-client/target/grpc-client.jar                                   # démonstration
+java -jar grpc-client/target/grpc-client.jar Client Long nom:String solde:BigDecimal
+```
 
-Frontend connection — Colleague 2: Connects supposed ready the web interface to the backend, allowing users to define entities, submit their specifications, and view or copy the generated Java code.
+PowerShell : `$env:GRPC_SERVER_HOST="localhost"; $env:GRPC_SERVER_PORT="9090"`.
 
-gRPC — Colleague 3: Provides a way for other applications or services to communicate with our application through remote procedure calls (RPC).
+Codes de sortie : 0 succès, 1 erreur gRPC, 2 configuration ou arguments invalides.
+La connexion est en clair (`usePlaintext`) : ajouter TLS avant toute exposition réseau.
 
-Kafka — Colleague 3: Handles asynchronous event communication. When an entity is generated, an event can be published to Kafka so other services can process it without interrupting the generation process.
+Avec grpcurl :
+
+```bash
+grpcurl -plaintext -import-path proto -proto entity_generator.proto \
+  -d '{"entity_name":"Commande","id_type":"UUID","fields":[{"name":"montant","type":"BigDecimal"}]}' \
+  localhost:9090 generator.EntityGeneratorService/GenerateEntity
+```
+
+## Kafka
+
+Topic `entity-generated`, clé = `entityName`, valeur JSON (schéma : `contracts/entity-generated.schema.json`) :
+
+```json
+{"eventId":"7b0c6f2e-8a1d-4c55-9a0e-2f1d3b4c5d6e","eventType":"ENTITY_GENERATED","schemaVersion":1,
+ "entityName":"Commande","idType":"UUID","status":"SUCCESS","timestamp":"2026-12-30T10:00:00Z"}
+```
+
+Le code Java généré n'est pas diffusé.
+
+**Producer.** L'événement est d'abord écrit dans une boîte d'envoi sur disque (`data/outbox`), puis envoyé avec
+`acks=all` et l'idempotence activée. Le fichier n'est supprimé qu'après l'acquittement ; sinon il est renvoyé
+toutes les 5 s, y compris après un redémarrage. La génération réussit même si Kafka est arrêté.
+
+**Consumer.** L'offset est validé après l'écriture en base. La clé primaire `event_id` rend les redélivrances sans effet.
+
+| Échec | Traitement |
+|---|---|
+| JSON ou contrat invalide | Dead Letter Topic immédiatement |
+| Base indisponible | nouvelle tentative toutes les 5 s, sans limite |
+| Autre erreur | 3 nouvelles tentatives, puis Dead Letter Topic |
+
+Limites : si le disque de l'outbox est inaccessible, l'événement est seulement journalisé (niveau ERROR, contenu
+complet) ; un répertoire d'outbox ne doit servir qu'à une instance ; la configuration Docker a un seul broker,
+donc sans réplication.
+
+```bash
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server localhost:19092 --topic entity-generated.DLT --from-beginning
+```
+
+## Base de données
+
+Seul `history-service` en possède une (PostgreSQL, volume `history-data`). La table `generation_history`
+(`event_id` clé primaire, `entity_name`, `id_type`, `generated_at`, `status`) est créée au démarrage par `schema.sql`.
+Sans Docker : créer une base et un utilisateur `history`, puis régler les variables ci-dessous.
+
+## Variables d'environnement
+
+| Variable | Défaut | Composant |
+|---|---|---|
+| `SERVER_PORT` | 8080 / 8081 | services |
+| `GRPC_PORT` | 9090 | generator |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | services |
+| `KAFKA_TOPIC` | `entity-generated` | services |
+| `KAFKA_DEAD_LETTER_TOPIC` | `entity-generated.DLT` | history |
+| `OUTBOX_DIRECTORY` | `data/outbox` | generator |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/history`, `history`, `history` | history |
+| `GRPC_SERVER_HOST`, `GRPC_SERVER_PORT` | aucun (obligatoires) | grpc-client |
+| `GRPC_TIMEOUT_SECONDS` | 5 | grpc-client |
+
+Le frontend appelle `localhost:8080` et `localhost:8081` (constantes en tête de `script.js`).
+
+## Compilation et tests
+
+```bash
+./mvnw verify                                   # les trois modules
+./mvnw -f generator-service/pom.xml verify      # un seul module
+```
+
+Les tests utilisent un Kafka embarqué et H2 : Docker n'est pas nécessaire.
+
+Test client contre un serveur réellement démarré (avec `GRPC_SERVER_HOST` et `GRPC_SERVER_PORT` définis) :
+
+```bash
+./mvnw -f grpc-client/pom.xml test -Dtest=RealServerIT
+```
+
+Vérification complète (REST, gRPC, doublon, DLT, panne Kafka, panne de base), sous Linux, macOS ou Git Bash :
+
+```bash
+docker compose up -d --build
+./scripts/verify-e2e.sh
+```
+
+## Démonstration
+
+1. `docker compose up -d --build`, puis lancer le frontend.
+2. Générer `Commande` dans le formulaire : le code s'affiche, puis la ligne apparaît dans l'historique.
+3. Lancer le client gRPC : le code s'affiche dans le terminal, `docker compose logs generator-service` montre
+   la demande, et « Actualiser » affiche la nouvelle ligne.
+4. `docker compose stop history-service`, générer une Entity, puis `docker compose start history-service` :
+   elle apparaît dans l'historique après le redémarrage.
