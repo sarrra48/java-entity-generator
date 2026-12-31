@@ -33,7 +33,11 @@
         ],
         "body": {
           "mode": "raw",
+<<<<<<< HEAD
           "raw": "{\"aggregateName\": \"Commande\", \"idType\": \"UUID\", \"fields\": [{\"name\": \"reference\", \"type\": \"String\"}, {\"name\": \"montant\", \"type\": \"BigDecimal\"}]}"
+=======
+          "raw": "{\"entityName\": \"Commande\", \"idType\": \"UUID\", \"fields\": [{\"name\": \"reference\", \"type\": \"String\"}, {\"name\": \"montant\", \"type\": \"BigDecimal\"}]}"
+>>>>>>> feature/domain-core
         }
       }
     },
@@ -50,7 +54,11 @@
         ],
         "body": {
           "mode": "raw",
+<<<<<<< HEAD
           "raw": "{\"aggregateName\": \"Commande\", \"idType\": \"Money\", \"fields\": []}"
+=======
+          "raw": "{\"entityName\": \"Commande\", \"idType\": \"Money\", \"fields\": []}"
+>>>>>>> feature/domain-core
         }
       }
     },
@@ -67,7 +75,11 @@
         ],
         "body": {
           "mode": "raw",
+<<<<<<< HEAD
           "raw": "{\"aggregateName\": \"Commande\", \"idType\": \"UUID\", \"fields\": [{\"name\": \"ref\", \"type\": \"String\"}, {\"name\": \"Ref\", \"type\": \"Long\"}]}"
+=======
+          "raw": "{\"entityName\": \"Commande\", \"idType\": \"UUID\", \"fields\": [{\"name\": \"ref\", \"type\": \"String\"}, {\"name\": \"Ref\", \"type\": \"Long\"}]}"
+>>>>>>> feature/domain-core
         }
       }
     },
@@ -87,6 +99,36 @@
           "raw": "{"
         }
       }
+<<<<<<< HEAD
     }
   ]
-}
+}
+=======
+    },
+    {
+      "name": "Historique",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8081/api/history",
+        "header": []
+      }
+    },
+    {
+      "name": "Détail d'une génération (remplacer l'id)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8081/api/history/00000000-0000-0000-0000-000000000000",
+        "header": []
+      }
+    },
+    {
+      "name": "Santé history-service",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8081/api/health",
+        "header": []
+      }
+    }
+  ]
+}
+>>>>>>> feature/domain-core

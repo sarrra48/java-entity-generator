@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EntityGeneratedEvent",
+  "description": "Topic Kafka entity-generated. Clé du message : entityName.",
+  "type": "object",
+  "required": ["eventId", "eventType", "schemaVersion", "entityName", "idType", "status", "timestamp"],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid", "description": "Clé d'idempotence" },
+    "eventType": { "const": "ENTITY_GENERATED" },
+    "schemaVersion": { "const": 1 },
+    "entityName": { "type": "string", "pattern": "^[A-Z][a-zA-Z0-9]*$" },
+    "idType": { "type": "string" },
+    "status": { "type": "string", "description": "SUCCESS : seules les réussites sont publiées" },
+    "timestamp": { "type": "string", "format": "date-time", "description": "Date de génération (UTC)" }
+  }
+}

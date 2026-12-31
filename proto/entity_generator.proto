@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package generator;
+
+option java_multiple_files = true;
+option java_package = "com.javaentitygenerator.grpc";
+
+service EntityGeneratorService {
+  rpc GenerateEntity(GenerateEntityRequest) returns (GenerateEntityResponse);
+}
+
+message GenerateEntityRequest {
+  string entity_name = 1;
+  string id_type = 2;
+  repeated FieldDefinition fields = 3;
+}
+
+message FieldDefinition {
+  string name = 1;
+  string type = 2;
+}
+
+message GenerateEntityResponse {
+  string entity_name = 1;
+  string generated_code = 2;
+  string status = 3;
+}

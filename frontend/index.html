@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -45,3 +46,73 @@
 <script src="script.js"></script>
 </body>
 </html>
+=======
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Générateur d'Entities Java</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>Générateur d'Entities Java</h1>
+    <span id="health" class="badge">Connexion…</span>
+</header>
+
+<main>
+    <form id="form" class="panel" novalidate>
+        <h2>Définition</h2>
+
+        <label for="entityName">Nom de l'Entity</label>
+        <input id="entityName" type="text" placeholder="Commande" autocomplete="off">
+
+        <label for="idType">Type de l'identifiant</label>
+        <select id="idType"></select>
+
+        <div class="row-title">
+            <h3>Attributs</h3>
+            <button type="button" id="addField">+ Ajouter</button>
+        </div>
+        <div id="fields"></div>
+
+        <p id="error" role="alert" hidden></p>
+
+        <button type="submit" id="generate" class="primary">Générer le code</button>
+    </form>
+
+    <section class="panel">
+        <div class="row-title">
+            <h2>Code Java</h2>
+            <button type="button" id="copy" disabled>Copier</button>
+        </div>
+        <pre><code id="out">// Le code généré apparaîtra ici.</code></pre>
+    </section>
+
+    <section class="panel history" aria-labelledby="historyTitle">
+        <div class="row-title">
+            <h2 id="historyTitle">Historique des Entities générées</h2>
+            <button type="button" id="refreshHistory">Actualiser</button>
+        </div>
+        <p id="historyStatus" role="status">Chargement de l'historique…</p>
+        <div class="table-wrap">
+            <table id="historyTable" hidden>
+                <thead>
+                <tr>
+                    <th scope="col">Entity</th>
+                    <th scope="col">Type d'identifiant</th>
+                    <th scope="col">Date de génération</th>
+                    <th scope="col">Statut</th>
+                </tr>
+                </thead>
+                <tbody id="historyRows"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
+>>>>>>> feature/domain-core
